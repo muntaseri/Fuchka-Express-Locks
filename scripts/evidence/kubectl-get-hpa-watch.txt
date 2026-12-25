@@ -1,0 +1,2 @@
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+backend   Deployment/backend   cpu: 1%/70%   2         5         4          115m

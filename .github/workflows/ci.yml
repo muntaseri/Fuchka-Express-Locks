@@ -1,0 +1,62 @@
+name: CI - Proof the food tastes right
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (taste test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/backend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+
+  smoke-test:
+    name: Smoke test (kitchen tasting)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the kitchen
+        working-directory: app
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-real-secret
+          DOCKERHUB_NAMESPACE: local
+          APP_IMAGE_TAG: ci
+        run: docker compose up -d --build
+      - name: Wait for the kitchen to open
+        working-directory: app
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; then
+              echo "Kitchen is healthy"
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs
+          exit 1
+      - name: Taste the food (health + status)
+        run: |
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/api/status
+      - name: Close the kitchen
+        if: always()
+        working-directory: app
+        run: docker compose down -v
