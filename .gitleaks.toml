@@ -1,0 +1,27 @@
+# Mission 1: Secret Vault - gitleaks configuration.
+# Usage:
+#   gitleaks detect --source . --config .gitleaks.toml --report-format json --report-path reports/gitleaks-report.json
+#   gitleaks protect --staged --config .gitleaks.toml        (pre-commit)
+
+title = "Fuchka Express Locks secret policy"
+
+[extend]
+# Start from the built-in ruleset (AWS keys, GitHub PATs, Telegram tokens, ...).
+useDefault = true
+
+[[rules]]
+id = "fuchka-postgres-password"
+description = "Hardcoded PostgreSQL password"
+regex = '''POSTGRES_PASSWORD\s*=\s*(?!.*replace-with)[A-Za-z0-9]{8,}'''
+tags = ["database", "postgres"]
+
+[[allowlists]]
+description = "Ignore vendored dependencies and local runtime artifacts"
+paths = [
+  '''node_modules/''',
+  '''package-lock\.json''',
+  '''\.terraform/''',
+  '''\.git/''',
+  '''reports/''',
+  '''\.env\.example''',
+]
