@@ -12,7 +12,7 @@ useDefault = true
 [[rules]]
 id = "fuchka-postgres-password"
 description = "Hardcoded PostgreSQL password"
-regex = '''POSTGRES_PASSWORD\s*=\s*(?!.*replace-with)[A-Za-z0-9]{8,}'''
+regex = '''POSTGRES_PASSWORD\s*=\s*[A-Za-z0-9]{8,}'''
 tags = ["database", "postgres"]
 
 [[allowlists]]

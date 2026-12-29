@@ -4,7 +4,7 @@
 
 | # | Mission | Where it lives here | Status |
 |---|---|---|---|
-| 1 | **No leaked secrets** – scan history and block new secrets; never commit credentials | `.pre-commit-config.yaml`, `app/.env.example` (placeholders only), `scripts/hpa-load-test.sh` | ✅ scaffolding in place; secrets must be rotated out of any external source |
+| 1 | **No leaked secrets** – scan history and block new secrets; never commit credentials | `.pre-commit-config.yaml`, `app/.env.example` (placeholders only), `scripts/secret-scan.sh` | ⏳ final history scan is clean; fake-key hook proof remains |
 | 2 | **Kitchen rules written as code** – policies (OPA / Conftest style) over Dockerfile, Compose, Terraform, K8s manifests | `terraform/cluster/`, `terraform/kubernetes/`, `terraform/observability/`, `policies/kitchen.rego` *(starter below)* | ⏳ scaffolding ready |
 | 3 | **AI food inspector on every push** – an AI reviewer runs on each push/PR (Copilot / CodeReview bot) | `.github/workflows/code-review.yml` *(template, enabled by setting up Copilot code‑review in repo settings)* | ⏳ scaffolding ready |
 | 4 | **Proof that the food tastes right before it leaves the kitchen** – CI test gate: unit tests + compose smoke check + HPA load test must pass before deploy | `ci.yml` (tests on push & PR), `scripts/hpa-load-test.sh`, `Jenkinsfile` (multibranch pipeline) | ✅ baseline in place |
@@ -45,12 +45,14 @@ The `ci.yml` workflow runs on every push and pull request:
 
 See `Jenkinsfile` for the multibranch pipeline (60‑min timeout, 10 retained builds, branch‑gated Push/Deploy).
 
-## Secrets hygiene
+## Mission 1: Secret Vault evidence
 
-- All secrets live in **Jenkins Credentials** or local environment variables only. Never commit them.
-- Pre‑commit hooks scan for private keys and gitleaks scans the whole history on every push.
-- `push` events require push‑protection so no secret changes go unnoticed.
-- The old AWS key found in another workspace (`fuchka-express-devops/aws access key.txt`) has been removed from this repo.
+- Initial redacted scan, which identified the credential that was rotated: [Gitleaks report](reports/gitleaks-initial-redacted.json).
+- Final full-history scan after cleanup: [Gitleaks report (0 findings)](reports/gitleaks-report.json).
+- Rotation record: [secret_rotated.md](secret_rotated.md). It contains no credential values.
+- Run `scripts/secret-scan.sh` to scan repository history. The Gitleaks pre-commit hook is configured in [.pre-commit-config.yaml](.pre-commit-config.yaml); the fake-key blocking test still needs to be run and captured.
+
+Terraform's S3 backend requests encryption at rest with `encrypt = true`. State can contain sensitive resource values, so the state bucket must also block public access and restrict access to authorized IAM principals. Keep backend credentials outside the repository.
 
 ## Next steps (missions 2–3)
 

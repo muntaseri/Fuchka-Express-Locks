@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "github-pat",
+  "Description": "Uncovered a GitHub Personal Access Token, potentially leading to unauthorized repository access and sensitive content exposure.",
+  "StartLine": 21,
+  "EndLine": 21,
+  "StartColumn": 155,
+  "EndColumn": 194,
+  "Match": "REDACTED",
+  "Secret": "REDACTED",
+  "File": "README.md",
+  "SymlinkFile": "",
+  "Commit": "a5d427fe65465537b33a788542fd5e5cf19b5191",
+  "Link": "https://github.com/muntaseri/Fuchka-Express-Locks/blob/a5d427fe65465537b33a788542fd5e5cf19b5191/README.md?plain=1#L21",
+  "Entropy": 4.853056,
+  "Author": "Montaser Islam",
+  "Email": "muntaseri@gmail.com",
+  "Date": "2026-12-25T21:53:19Z",
+  "Message": "Baseline: clean copy of the Fuchka Express app, pipelines, and Terraform roots",
+  "Tags": [],
+  "Fingerprint": "a5d427fe65465537b33a788542fd5e5cf19b5191:README.md:github-pat:21"
+ }
+]
