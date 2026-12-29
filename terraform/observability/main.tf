@@ -1,4 +1,6 @@
 resource "aws_cloudwatch_log_group" "backend" {
+  #checkov:skip=CKV_AWS_338:Seven-day retention limits storage cost for this temporary course lab.
+  #checkov:skip=CKV_AWS_158:CloudWatch Logs uses service-managed encryption; a customer-managed KMS key is not provisioned for this cost-limited lab.
   name              = "/fuchka/${var.owner}/backend"
   retention_in_days = 7
 }
@@ -45,10 +47,10 @@ resource "aws_security_group" "watchman" {
   }
 
   egress {
-    description = "CloudWatch and package repository egress."
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
+    description = "HTTPS to CloudWatch and package endpoints."
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
@@ -59,6 +61,8 @@ resource "aws_security_group" "watchman" {
 }
 
 resource "aws_instance" "watchman" {
+  #checkov:skip=CKV_AWS_88:The instance uses the default subnet's public route for outbound CloudWatch access; inbound SSH is disabled unless an admin CIDR is configured.
+  #checkov:skip=CKV_AWS_126:Detailed EC2 monitoring adds cost; CloudWatch Agent metrics remain enabled for this lab.
   ami                         = data.aws_ami.amazon_linux.id
   instance_type               = var.instance_type
   subnet_id                   = data.aws_subnets.default.ids[0]
@@ -81,6 +85,8 @@ resource "aws_instance" "watchman" {
     delete_on_termination = true
   }
 
+  ebs_optimized = true
+
   tags = {
     Name                = "fuchka-${var.owner}-watchman"
     Owner               = var.owner
@@ -102,7 +108,8 @@ resource "aws_cloudwatch_log_metric_filter" "errors" {
 }
 
 resource "aws_sns_topic" "alarms" {
-  name = "fuchka-${var.owner}-alarms"
+  name              = "fuchka-${var.owner}-alarms"
+  kms_master_key_id = "alias/aws/sns"
 }
 
 resource "aws_sns_topic_subscription" "email" {

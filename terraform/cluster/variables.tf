@@ -13,7 +13,7 @@ variable "cluster_name" {
 variable "kubernetes_version" {
   description = "EKS Kubernetes minor version."
   type        = string
-  default     = "1.37"
+  default     = "1.35"
 }
 
 variable "vpc_cidr" {

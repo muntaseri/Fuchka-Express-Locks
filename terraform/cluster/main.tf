@@ -1,8 +1,10 @@
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:Select currently available zones for the configured region instead of hard-coding region-specific zone names.
   state = "available"
 }
 
 resource "aws_vpc" "eks" {
+  #checkov:skip=CKV2_AWS_11:VPC flow logs incur metered ingestion and are outside this temporary course lab.
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -12,6 +14,17 @@ resource "aws_vpc" "eks" {
     Owner       = "muntaseri"
     Project     = "Fuchka Express Cloud Native"
     Environment = "lab"
+  }
+}
+
+resource "aws_default_security_group" "default" {
+  vpc_id  = aws_vpc.eks.id
+  ingress = []
+  egress  = []
+
+  tags = {
+    Name  = "${var.cluster_name}-default"
+    Owner = "muntaseri"
   }
 }
 
@@ -25,6 +38,7 @@ resource "aws_internet_gateway" "eks" {
 }
 
 resource "aws_subnet" "public" {
+  #checkov:skip=CKV_AWS_130:EKS worker nodes use public subnets without NAT gateways in this lab; the cluster security groups still control inbound traffic.
   count = 2
 
   vpc_id                  = aws_vpc.eks.id
@@ -62,12 +76,26 @@ resource "aws_route_table_association" "public" {
 }
 
 module "eks" {
+  #checkov:skip=CKV_TF_1:This is a Terraform Registry module pinned to a version constraint, not a VCS source.
+  #checkov:skip=CKV_AWS_38:Public EKS API access remains open for this remote lab by explicit choice; restrict this before any production use.
+  #checkov:skip=CKV_AWS_39:Remote lab administration requires the public EKS endpoint; this is not a production access model.
+  #checkov:skip=CKV_AWS_58:No customer-managed KMS key is provisioned for this cost-limited lab; do not store production secrets in this cluster.
+  #checkov:skip=CKV_AWS_338:Seven-day EKS control-plane log retention limits storage cost for this temporary lab.
+  #checkov:skip=CKV2_AWS_5:EKS module-generated node security groups are attached by the module; static external-module analysis does not resolve the relationship.
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 21.31.0"
 
   name               = var.cluster_name
   kubernetes_version = var.kubernetes_version
-  vpc_id             = aws_vpc.eks.id
+  enabled_log_types = [
+    "api",
+    "audit",
+    "authenticator",
+    "controllerManager",
+    "scheduler",
+  ]
+  cloudwatch_log_group_retention_in_days = 7
+  vpc_id                                 = aws_vpc.eks.id
   subnet_ids = [
     for association in aws_route_table_association.public : association.subnet_id
   ]
